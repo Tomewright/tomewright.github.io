@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://itunes.apple.com">
+<title>Apple Books lookup</title>
+</head>
+<body>
+<script>
+/* Runs inside a sandboxed frame with no access to the main page.
+   It loads Apple's search answer and passes it on as plain data. */
+addEventListener('message', function (e) {
+  if (e.source !== parent || !e.data || !/^(search|lookup)\?/.test(e.data.path)) return;
+  var id = e.data.id, name = 'cb' + id, s = document.createElement('script');
+  var done = function (msg) { if (!window[name]) return; window[name] = null; s.remove(); parent.postMessage(msg, '*'); };
+  window[name] = function (data) { done({ id: id, data: data }); };
+  s.onerror = function () { done({ id: id, error: 'could not be reached, or is limiting requests. Try again in a minute' }); };
+  s.src = 'https://itunes.apple.com/' + e.data.path + '&callback=' + name;
+  document.head.appendChild(s);
+});
+parent.postMessage({ ready: true }, '*');
+</script>
+</body>
+</html>
