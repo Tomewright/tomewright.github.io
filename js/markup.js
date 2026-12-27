@@ -164,6 +164,10 @@
     let t = M.cleanText(text);
     const lt = t.indexOf('<');
     if (lt > 0) t = t.slice(lt);
+    // Browsers accept these, but stricter readers such as Kavita (.NET) reject the whole book.
+    const head = t.match(/^<\?xml[^>]*\?>/i);
+    if (head && !/^<\?xml\s+version\s*=\s*["']1\.0["']/.test(head[0])) t = M.setDecl(t);
+    if (/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)/i.test(t.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, ''))) t = M.fixEntities(t);
     let doc = M.parse(t);
     if (doc) return { doc, fixed: t !== text.replace(/^\ufeff/, '') };
     t = M.fixEntities(t.replace(/^<\?xml[^>]*\?>\s*/i, '').replace(M.DOCTYPE, ''));

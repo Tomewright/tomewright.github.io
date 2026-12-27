@@ -123,12 +123,12 @@
     const C = 'META-INF/container.xml';
     let path = '';
     if (book.files.has(C)) { const m = book.text(C).match(/full-path\s*=\s*["']([^"']+)["']/); if (m) path = U.normPath(U.unpct(m[1])); }
-    const ok = path && book.files.has(path) && M.parse(M.decode(book.data(C)).text);
+    const ok = path && book.files.has(path) && (() => { const d = M.decode(book.data(C)), r = M.xml(d.text); return r.doc && !r.fixed && !d.converted; })();
     if (ok) return path;
     const opfs = [...book.files.keys()].filter((p) => /\.opf$/i.test(p)).sort((a, b) => book.data(b).length - book.data(a).length);
     const found = (path && findPath(book, path)) || opfs[0] || '';
     if (!book.files.has(C)) book.fixed('Created the missing container file', 'Readers use it to find the book. Without it they report “invalid ePub”.');
-    else book.fixed('Corrected the container file', path ? 'It pointed to ' + path + ', which does not exist or could not be read.' : 'It was unreadable.');
+    else book.fixed('Corrected the container file', path && !book.files.has(path) ? 'It pointed to ' + path + ', which does not exist.' : 'Strict readers could not read it.');
     const target = found || (([...book.files.keys()].filter(isDoc)[0] || '').includes('/') ? U.dir([...book.files.keys()].filter(isDoc)[0]) : '') + 'content.opf';
     book.put(C, '<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n  <rootfiles>\n    <rootfile full-path="' + U.esc(target) + '" media-type="application/oebps-package+xml"/>\n  </rootfiles>\n</container>\n');
     return target;
@@ -360,9 +360,10 @@
     let ncxList = [];
     if (ncx) {
       const [path, it] = ncx;
-      const r = M.xml(book.text(path));
+      const raw = M.decode(book.data(path)), old11 = /^\s*<\?xml\s+version\s*=\s*["'](?!1\.0)/.test(raw.text), r = M.xml(raw.text);
       const doc = r.doc && r.doc.getElementsByTagNameNS(NCX, 'navMap').length ? r.doc : null;
-      let changed = !!(doc && r.fixed), dead = 0;
+      let changed = !!(doc && (r.fixed || raw.converted)), dead = 0;
+      if (changed) book.fixed('Repaired the contents list file', old11 ? 'It was marked as XML 1.1, which ePub does not allow. Kavita reports such books as damaged.' : 'It contained codes or characters that strict readers reject.');
       if (doc) {
         const d = U.dir(path);
         const pts = [...doc.getElementsByTagNameNS(NCX, 'navPoint')].reverse();
@@ -376,6 +377,16 @@
           const kid = O.child(p, 'navPoint');
           if (kid && src(kid) && c) c.setAttribute('src', src(kid).getAttribute('src')); else p.remove();
         }
+        // Parts that strict readers insist on
+        let odd = 0;
+        const make = (n) => doc.createElementNS(NCX, n), all = (n) => [...doc.getElementsByTagNameNS(NCX, n)];
+        const label = (e, words) => { let l = O.child(e, 'navLabel'); if (l && O.child(l, 'text')) return; if (!l) { l = make('navLabel'); e.prepend(l); } const x = make('text'); x.textContent = words; l.append(x); odd++; };
+        const ids = new Set();
+        all('navPoint').forEach((p, i) => { label(p, 'Section ' + (i + 1)); let id = p.getAttribute('id'); if (!id || ids.has(id)) { do id = 'np-' + i + '-' + ids.size; while (ids.has(id)); p.setAttribute('id', id); odd++; } ids.add(id); });
+        all('meta').forEach((m) => { if (!m.getAttribute('name') || !m.hasAttribute('content')) { m.remove(); odd++; } });
+        all('pageTarget').forEach((p, i) => { const c = O.child(p, 'content'); if (!c || !book.files.has(U.resolve(d, c.getAttribute('src') || ''))) { p.remove(); odd++; return; } label(p, String(i + 1)); if (!/^(front|normal|special)$/.test(p.getAttribute('type') || '')) { p.setAttribute('type', 'normal'); odd++; } });
+        all('pageList').forEach((l) => { if (!O.child(l, 'pageTarget')) { l.remove(); odd++; } });
+        if (odd) { changed = true; book.fixed('Completed ' + plural(odd, 'incomplete entry', 'incomplete entries') + ' in the contents list'); }
         const uidMeta = [...doc.getElementsByTagNameNS(NCX, 'meta')].find((m) => m.getAttribute('name') === 'dtb:uid');
         if (uidMeta && uidMeta.getAttribute('content') !== book.uid) { uidMeta.setAttribute('content', book.uid); changed = true; book.fixed('Matched the contents list to the book’s ID'); }
         if (dead) book.fixed('Removed ' + plural(dead, 'dead entry', 'dead entries') + ' from the contents list');
@@ -399,7 +410,19 @@
     if (!navs.length) { nav[1].setAttribute('properties', ((nav[1].getAttribute('properties') || '') + ' nav').trim()); book.fixed('Connected the contents list to the book'); }
     const doc = M.parse(book.text(nav[0]), 'application/xhtml+xml');
     const toc = doc && [...doc.getElementsByTagNameNS(XHTML, 'nav')].find((n) => /\btoc\b/.test(n.getAttributeNS(OPS, 'type') || n.getAttribute('epub:type') || ''));
-    if (!toc || !toc.querySelector('a[href]')) { const l = list(); writeNav(book, nav[0], l); book.fixed('Rebuilt the contents list', plural(l.length, 'entry', 'entries')); return; }
+    let shape = 0;
+    if (toc) { // Every nav needs its own list, and every list item a link or label
+      const direct = (e, ...n) => [...e.children].find((c) => n.includes(c.localName));
+      for (const n of [...doc.getElementsByTagNameNS(XHTML, 'nav')]) { if (direct(n, 'ol')) continue; const inner = n.querySelector('ol'); shape++; if (inner) n.append(inner); else if (n !== toc) n.remove(); }
+      for (const li of [...doc.querySelectorAll('nav li')]) {
+        if (direct(li, 'a', 'span')) continue;
+        shape++;
+        const own = [...li.querySelectorAll('a,span')].find((x) => x.closest('li') === li && x.textContent.trim());
+        if (own) { li.prepend(own); [...li.childNodes].forEach((x) => { if (x !== own && x.localName !== 'ol' && !x.textContent.trim()) x.remove(); }); }
+        else { const words = U.squash([...li.childNodes].filter((x) => x.localName !== 'ol').map((x) => x.textContent).join(' ')); [...li.childNodes].forEach((x) => { if (x.localName !== 'ol') x.remove(); }); if (!words && !direct(li, 'ol')) { li.remove(); continue; } const s = doc.createElementNS(XHTML, 'span'); s.textContent = words || 'Section'; li.prepend(s); }
+      }
+    }
+    if (!toc || !toc.querySelector('a[href]') || ![...toc.children].some((c) => c.localName === 'ol')) { const l = list(); writeNav(book, nav[0], l); book.fixed('Rebuilt the contents list', plural(l.length, 'entry', 'entries')); return; }
     let dead = 0;
     for (const a of [...doc.querySelectorAll('nav a[href]')].reverse()) {
       const v = a.getAttribute('href');
@@ -409,11 +432,25 @@
       if (li && !li.querySelector('ol')) li.remove(); else { const s = doc.createElementNS(XHTML, 'span'); s.textContent = a.textContent; a.replaceWith(s); }
     }
     [...doc.querySelectorAll('nav ol')].reverse().forEach((o) => { if (!o.querySelector('li')) o.remove(); });
-    if (dead) {
+    if (shape) book.fixed('Corrected the layout of the contents list', 'Kavita rejects a book when a list or a label is missing here.');
+    if (dead || shape) {
       if (!toc.querySelector('a[href]')) writeNav(book, nav[0], list()); else book.put(nav[0], M.serialize(doc).replace(/^(<\?xml[^>]*\?>\n)(?!<!DOCTYPE)/, '$1<!DOCTYPE html>\n'));
-      book.fixed('Removed ' + plural(dead, 'dead entry', 'dead entries') + ' from the contents list');
+      if (dead) book.fixed('Removed ' + plural(dead, 'dead entry', 'dead entries') + ' from the contents list');
     }
     void root;
+  }
+
+  /* Any other XML file (page maps, display options, drawings) with a version strict readers refuse. */
+  function fixOtherXml(book) {
+    const hit = [];
+    for (const p of [...book.files.keys()]) {
+      if (!/\.(xml|xpgt|svg|smil|pls)$/i.test(p) || book.pages.has(p)) continue;
+      const t = book.text(p);
+      if (!/^\s*<\?xml\s+version\s*=\s*["'](?!1\.0)/.test(t)) continue;
+      const n = M.setDecl(M.cleanText(t));
+      if (M.parse(n)) { book.put(p, n); hit.push(U.base(p)); }
+    }
+    if (hit.length) book.fixed('Corrected the XML version of ' + plural(hit.length, 'file'), hit.slice(0, 6).join(', '));
   }
 
   /* ---------- cover ---------- */
@@ -477,6 +514,7 @@
       fixPackage(book);
       await fixPages(book);
       fixContents(book);
+      fixOtherXml(book);
       fixCover(book);
       clues(book);
       const md = O.md(book.opf);
