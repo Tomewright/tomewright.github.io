@@ -127,7 +127,7 @@
   async function search(b, auto, custom) {
     const m = b.meta, qy = custom || queryFor(b);
     b.query = Object.assign({}, qy);
-    qy.fullTitle = custom ? custom.title : m.title; qy.allAuthors = custom ? custom.author : m.authors; qy.language = m.language;
+    qy.fullTitle = custom ? custom.title : m.title; qy.allAuthors = custom ? custom.author : m.authors; qy.language = m.language; qy.publisher = m.publisher; qy.tags = m.tags;
     qy.index = custom && custom.title !== queryFor(b).title ? '' : m.index;
     const was = b.status === 'searching' ? 'todo' : b.status;
     b.searched = true; b.status = 'searching'; b.token = {}; const token = b.token;
@@ -163,6 +163,7 @@
       let use;
       if (b.from[k] === 'you') use = false;
       else if (!cur) use = true;
+      else if (x.weak[k] && !inferred(k)) use = false;
       else if (k === 'tags') { const seen = new Set(), t = cur.split(/\s*,\s*/).concat(val.split(', ')).filter((x) => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).join(', '); if (t !== cur) { m.tags = t; b.from.tags = src; } continue; }
       else if (k === 'ids') { const kinds = new Set(cur.split(', ').map((s) => s.split(':')[0])); const t = [cur, ...val.split(', ').filter((s) => !kinds.has(s.split(':')[0]))].filter(Boolean).join(', '); if (t !== cur) { m.ids = t; b.from.ids = src; } continue; }
       else if (prefs.fillOnly && !inferred(k)) use = false;
@@ -446,12 +447,14 @@
         h('section', null, h('h2', null, 'How it works'), h('ol', { class: 'steps' }, STEPS.map(([t, d]) => h('li', null, h('h3', null, t), h('p', null, d))))),
         h('section', null, h('h2', null, 'What it fixes'), h('dl', { class: 'endings' }, FIXES.map(([t, d]) => h('div', null, h('dt', null, t), h('dd', null, d))))),
         h('section', { class: 'info' }, h('h2', null, 'Your books stay private'), h('div', null,
-          h('p', null, h('strong', null, 'Everything runs in your browser.'), ' Only the title, author, ISBN or ASIN is sent to look a book up, and your original files are never changed.'),
-          h('p', null, 'Details come from ', out('https://openlibrary.org/', 'Open Library'), ', ', out('https://www.apple.com/apple-books/', 'Apple Books'), ' and the ', out('https://www.dnb.de/EN/', 'German National Library'), '. You can also add Google Books with your own free key, or send details from an Amazon or Goodreads page.'),
+          h('p', null, h('strong', null, 'Everything runs in your browser.'), ' Only the title, author, language, ISBN or ASIN is sent to look a book up, and your original files are never changed.'),
+          h('p', null, 'Every book is looked up in ', out('https://openlibrary.org/', 'Open Library'), ', ', out('https://www.apple.com/apple-books/', 'Apple Books'), ', ', out('https://inventaire.io/', 'Inventaire'), ', ', out('https://www.wikidata.org/', 'Wikidata'), ' and ', out('https://www.wikipedia.org/', 'Wikipedia'), '. You can add Google Books with your own free key, or send details from an Amazon or Goodreads page.'),
+          h('p', null, 'Library catalogues in Germany, Finland, France, Austria, Switzerland, Luxembourg, Spain, Sweden, Norway, Japan, Israel and Brazil are asked only about books in a matching language. ', out('https://mangabaka.org/', 'MangaBaka'), ' (which includes data from ', out('https://mangabaka.org/api', 'other providers'), ') and ', out('https://kitsu.app/', 'Kitsu'), ' are asked only about manga and light novels. You can turn any of them off in Settings.'),
           h('p', null, 'Tomewright can’t bring back text that is no longer in a file, and it doesn’t remove DRM. It tells you when either is the problem.')))));
   }
 
   /* ---------- settings ---------- */
+  const GROUPS = { 'Every book': 'Search for every book', 'Manga and light novels': 'Only when a book looks like manga or a light novel', 'By language': 'Only for books in a matching language' };
   function settings() {
     const d = $('dialog');
     const row = (label, el, hint) => { const id = 's-' + label.replace(/\W/g, ''); el.id = id; return h('div', { class: 'field' }, h('label', { for: id }, label), el, hint ? h('div', { class: 'note' }, hint) : null); };
@@ -462,7 +465,7 @@
       row('Amazon site', pick(prefs.amazon, ['com', 'co.uk', 'ca', 'com.au', 'de', 'fr', 'es', 'it', 'nl', 'co.jp', 'in', 'com.br', 'com.mx'].map((t) => ['www.amazon.' + t, 'amazon.' + t]), (v) => { prefs.amazon = v; })),
       row('Apple Books store', pick(prefs.country, [['us', 'United States'], ['gb', 'United Kingdom'], ['ca', 'Canada'], ['au', 'Australia'], ['nz', 'New Zealand'], ['ie', 'Ireland'], ['de', 'Germany'], ['fr', 'France'], ['es', 'Spain'], ['it', 'Italy'], ['nl', 'Netherlands'], ['jp', 'Japan'], ['br', 'Brazil'], ['mx', 'Mexico']], (v) => { prefs.country = v; })),
       row('Google Books key (optional)', h('input', { value: prefs.googleKey, autocomplete: 'off', spellcheck: 'false', onchange: (e) => { prefs.googleKey = e.target.value.trim(); keepPrefs(); } }), h('span', null, 'Google no longer answers without one. It is free: turn on the Books API in ', h('a', { href: 'https://console.cloud.google.com/apis/library/books.googleapis.com', target: '_blank', rel: 'noopener noreferrer' }, 'Google Cloud'), ', then create an API key limited to that API. It is stored only in this browser.')),
-      h('fieldset', null, h('legend', null, 'Search these'), S.all.map((s) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !prefs.off[s.id], onchange: (e) => { if (e.target.checked) delete prefs.off[s.id]; else prefs.off[s.id] = 1; keepPrefs(); } }), s.name))),
+      Object.keys(GROUPS).map((g) => h('fieldset', null, h('legend', null, GROUPS[g]), S.all.filter((s) => s.group === g).map((s) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !prefs.off[s.id], onchange: (e) => { if (e.target.checked) delete prefs.off[s.id]; else prefs.off[s.id] = 1; keepPrefs(); } }), s.name)))),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: prefs.auto, onchange: (e) => { prefs.auto = e.target.checked; keepPrefs(); } }), 'Search for every book as soon as it is added'),
       h('div', { class: 'dialog-foot' }, h('button', { class: 'btn main' }, 'Close'), donate())));
     d.onclose = () => { if (books.length) render(); match(); };

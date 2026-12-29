@@ -21,6 +21,7 @@
       throw e;
     } finally { clearTimeout(t); }
   }
+  S.pace = pace; S.get = get;
   const s1 = (v) => U.squash(Array.isArray(v) ? v[0] : v);
   const q = encodeURIComponent;
 
@@ -37,7 +38,7 @@
   };
 
   function cand(source, o) {
-    const c = Object.assign({ source, title: '', subtitle: '', authors: '', series: '', index: '', publisher: '', date: '', language: '', isbn: '', asin: '', ids: '', tags: [], rating: '', pages: '', translators: '', illustrators: '', editors: '', rights: '', description: '', covers: [], url: '' }, o);
+    const c = Object.assign({ source, title: '', subtitle: '', authors: '', series: '', index: '', publisher: '', date: '', language: '', isbn: '', asin: '', ids: '', tags: [], rating: '', pages: '', shelf: null, translators: '', illustrators: '', editors: '', rights: '', description: '', covers: [], url: '' }, o);
     if (!c.subtitle && c.title.includes(': ') && !U.parseSeries(c.title.split(': ')[0])) { const i = c.title.indexOf(': '); if (i > 3 && !U.parseSeries(c.title)) { c.subtitle = c.title.slice(i + 2); c.title = c.title.slice(0, i); } }
     if (!c.series) {
       const p = U.parseSeries(c.title) || (c.subtitle && U.parseSeries(c.title + ': ' + c.subtitle));
@@ -170,10 +171,12 @@
   };
 
   S.all = [openlibrary, apple, google, dnb];
-  S.usable = () => S.all.filter((s) => !S.settings.off[s.id] && !(s.needsKey && !S.settings.googleKey));
+  for (const s of S.all) s.group = 'Every book';
+  S.usable = (qy) => S.all.filter((s) => !S.settings.off[s.id] && !(s.needsKey && !S.settings.googleKey) && !(qy && s.when && !s.when(qy)));
 
   /* ---------- matching ---------- */
   const dice = (a, b) => { const x = U.norm(a).split(' ').filter(Boolean), y = U.norm(b).split(' ').filter(Boolean); if (!x.length || !y.length) return 0; const pool = y.slice(); let hit = 0; x.forEach((w) => { const i = pool.indexOf(w); if (i >= 0) { hit++; pool.splice(i, 1); } }); return (2 * hit) / (x.length + y.length); };
+  S.alike = (a, b) => dice(U.searchTitle(a), U.searchTitle(b));
   const numberOf = (t) => { const p = U.parseSeries(t); return p ? p.index : ''; };
   S.score = function (c, qy) {
     const want = qy.fullTitle || qy.title || '';
@@ -188,6 +191,8 @@
     if (/\b(summary|study guide|analysis|box(ed)? set|collection set|books? \d+\s*[-–]\s*\d+|workbook|sampler)\b/i.test(c.title + ' ' + c.subtitle) && !/\b(summary|guide|box|books? \d+\s*[-–])/i.test(want)) ts *= 0.6;
     let as = null;
     if (qy.author && c.authors) { const cl = U.norm(c.authors).split(' '); as = 0; for (const n of U.splitAuthors(qy.allAuthors || qy.author)) { const w = U.norm(n).split(' '); as = Math.max(as, cl.includes(w[w.length - 1]) ? (w.some((x) => x.length > 1 && x !== w[w.length - 1] && cl.includes(x)) || w.length === 1 ? 1 : 0.8) : 0); } }
+    // Japanese and Chinese names are written with or without a space.
+    if (as === 0 && /[\u3040-\u9fff]/.test(qy.author)) { const tight = (x) => U.norm(x).replace(/ /g, ''); if (tight(c.authors).includes(tight(qy.author))) as = 1; }
     let s = as === null ? ts * 0.84 : ts * 0.65 + as * 0.35;
     if (as === 0) s = Math.min(s, 0.6);
     if (qy.isbn && c.isbn === qy.isbn) s = want && ts < 0.34 ? Math.max(s, 0.62) : Math.max(s, 0.97);
@@ -196,15 +201,20 @@
   };
 
   /* Ask every source at once; report() is called as answers arrive. */
+  const fails = {}; // a source that fails three times running is left alone for five minutes
   S.search = async function (qy, report) {
     const list = [], state = {};
-    await Promise.all(S.usable().map(async (src) => {
+    await Promise.all(S.usable(qy).map(async (src) => {
+      const f = fails[src.id] || (fails[src.id] = { n: 0, until: 0 });
+      if (src.penalty && f.until > Date.now()) { state[src.id] = { name: src.name, error: 'not answering, so skipped for a few minutes' }; return; }
       state[src.id] = { name: src.name, busy: true }; report && report(list, state);
       try {
         const r = await src.find(qy);
-        r.forEach((c) => { c.score = S.score(c, qy); if (c.score >= 0.35) list.push(c); });
+        f.n = 0;
+        // The sources added later break ties in favour of the original ones.
+        r.forEach((c) => { c.score = Math.max(0, S.score(c, qy) - (src.penalty || 0)); c.gapsOnly = !!src.penalty; if (c.score >= 0.35) list.push(c); });
         state[src.id] = { name: src.name, count: r.length };
-      } catch (e) { state[src.id] = { name: src.name, error: e.message }; }
+      } catch (e) { if (++f.n >= 3) { f.n = 0; f.until = Date.now() + 300000; } state[src.id] = { name: src.name, error: e.message }; }
       list.sort((a, b) => b.score - a.score);
       report && report(list, state);
     }));
@@ -218,13 +228,17 @@
     const peers = list.filter((c) => { if (!same(c)) return false; if (one.has(c.source)) return false; one.add(c.source); return true; });
     const all = [base, ...peers];
     await Promise.all(all.map((c) => { if (!c.more) return null; const f = c.more; c.more = null; return f.call(c).catch(() => null); }));
-    const out = { from: {}, covers: [], values: {} };
+    const out = { from: {}, covers: [], values: {}, weak: {} }; // weak: fill a gap, but never replace what the book says
     const take = (k, order) => { const c = (order || all).find((x) => x[k] && x[k].length); if (c) { out.values[k] = c[k]; out.from[k] = c.source; } };
     ['title', 'subtitle', 'authors', 'publisher', 'date', 'language', 'isbn', 'asin', 'rating', 'pages', 'translators', 'illustrators', 'editors', 'rights'].forEach((k) => take(k));
-    const sure = all.filter((c) => c.series && !c.guessedSeries);
-    take('series', sure.length ? sure : all); const sc = (sure.length ? sure : all).find((c) => c.series); if (sc && sc.index) { out.values.index = sc.index; out.from.index = sc.source; }
+    // Best first: a stated series with its number, a stated series, then one read from a title.
+    const inOrder = [...all.filter((c) => c.series && !c.guessedSeries && c.index), ...all.filter((c) => c.series && !c.guessedSeries && !c.index), ...all.filter((c) => c.series && c.guessedSeries)];
+    take('series', inOrder); const sc = inOrder[0]; if (sc && sc.index) { out.values.index = sc.index; out.from.index = sc.source; }
     if (sc && sc.guessedSeries) out.from.series = out.from.index = 'the title';
-    take('description', all.slice().sort((a, b) => Math.min(b.description.length, 1500) - Math.min(a.description.length, 1500)));
+    const sh = !sc && all.find((c) => c.shelf); if (sh) { out.values.series = sh.shelf.series; out.values.index = sh.shelf.index; out.from.series = out.from.index = sh.source; out.weak.series = out.weak.index = true; }
+    if (sc && sc.gapsOnly) out.weak.series = out.weak.index = true;
+    take('description', all.slice().sort((a, b) => !!a.lastResort - !!b.lastResort || Math.min(b.description.length, 1500) - Math.min(a.description.length, 1500)));
+    if (all.some((c) => c.lastResort && c.source === out.from.description)) out.weak.description = true;
     const tags = S.tags(all.flatMap((c) => c.tags)).slice(0, 12); if (tags.length) { out.values.tags = tags.join(', '); out.from.tags = all.filter((c) => c.tags.length).map((c) => c.source).join(' + '); }
     const ids = [...new Set(all.flatMap((c) => c.ids.split(/\s*,\s*/)).filter(Boolean))]; if (ids.length) { out.values.ids = ids.join(', '); out.from.ids = 'all matches'; }
     out.covers = [...new Set(all.flatMap((c) => c.covers))];

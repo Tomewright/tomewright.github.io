@@ -198,7 +198,7 @@
   U.asin = (s) => (String(s || '').toUpperCase().match(/\bB0[A-Z0-9]{8}\b/) || [''])[0];
 
   /* ---------- languages and dates ---------- */
-  const L3 = { eng: 'en', ger: 'de', deu: 'de', fre: 'fr', fra: 'fr', spa: 'es', ita: 'it', por: 'pt', dut: 'nl', nld: 'nl', jpn: 'ja', chi: 'zh', zho: 'zh', kor: 'ko', rus: 'ru', pol: 'pl', swe: 'sv', dan: 'da', nor: 'no', nob: 'nb', fin: 'fi', tur: 'tr', cze: 'cs', ces: 'cs', hun: 'hu', gre: 'el', ell: 'el', heb: 'he', ara: 'ar', ukr: 'uk', rum: 'ro', ron: 'ro', cat: 'ca', lat: 'la', vie: 'vi', ind: 'id', tha: 'th', hin: 'hi', bul: 'bg', hrv: 'hr', srp: 'sr', slo: 'sk', slk: 'sk', slv: 'sl', ice: 'is', isl: 'is', gle: 'ga', wel: 'cy', cym: 'cy' };
+  const L3 = { eng: 'en', ger: 'de', deu: 'de', fre: 'fr', fra: 'fr', spa: 'es', ita: 'it', por: 'pt', dut: 'nl', nld: 'nl', jpn: 'ja', chi: 'zh', zho: 'zh', kor: 'ko', rus: 'ru', pol: 'pl', swe: 'sv', dan: 'da', nor: 'no', nob: 'nb', nno: 'nn', glg: 'gl', baq: 'eu', eus: 'eu', yid: 'yi', ltz: 'lb', roh: 'rm', fin: 'fi', tur: 'tr', cze: 'cs', ces: 'cs', hun: 'hu', gre: 'el', ell: 'el', heb: 'he', ara: 'ar', ukr: 'uk', rum: 'ro', ron: 'ro', cat: 'ca', lat: 'la', vie: 'vi', ind: 'id', tha: 'th', hin: 'hi', bul: 'bg', hrv: 'hr', srp: 'sr', slo: 'sk', slk: 'sk', slv: 'sl', ice: 'is', isl: 'is', gle: 'ga', wel: 'cy', cym: 'cy' };
   let names = null;
   U.lang = function (raw) {
     const s = U.squash(raw).toLowerCase().replace(/_/g, '-');

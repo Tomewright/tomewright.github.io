@@ -183,7 +183,7 @@ body.dropping { outline: 6px solid var(--tape); outline-offset: -6px; }
 dialog { border: 0; border-top: 4px solid var(--fill); border-radius: 6px; background: var(--paper); color: var(--ink); padding: 24px; width: min(520px, 94vw); }
 dialog::backdrop { background: rgba(10, 12, 16, .6); }
 dialog form { display: grid; gap: 14px; }
-fieldset { border: 0; padding: 0; margin: 0; } legend { font-size: .9rem; color: var(--soft); padding: 0; }
+fieldset { border: 0; padding: 0; margin: 0; } fieldset { min-width: 0; } legend { font-weight: 600; margin-bottom: 2px; font-size: .9rem; color: var(--soft); padding: 0; }
 
 @media (max-width: 1180px) {
   #main { grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
