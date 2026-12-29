@@ -1,6 +1,4 @@
-# Tomewright
-
-[![Buy me a coffee at ko-fi.com](https://storage.ko-fi.com/cdn/kofi3.png?v=6)](https://ko-fi.com/christianjameswatkins)
+# Tomewright <a href='https://ko-fi.com/christianjameswatkins' target='_blank'><img height='35' align='right' style='border:0px;height:46px;' src='https://storage.ko-fi.com/cdn/kofi1.png?v1' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
 <a href="https://tomewright.github.io/"><img src="https://raw.githubusercontent.com/Tomewright/.github/main/profile/banner.png" alt="Tomewright: mend damaged ePubs, fill in what's missing" width="100%"></a>
 
