@@ -432,8 +432,7 @@
       h('div', { class: 'pitch' }, h('h2', null, 'Repair damaged ePubs and fill in what’s missing'),
         h('p', null, 'Add one book or a few hundred. Each is checked and repaired, then matched against public book databases for its title, author, series, number, cover and the rest. You approve the matches and download the fixed files.'),
         h('div', { class: 'pitch-act' }, btn('Choose ePubs', () => $('picker').click(), 'btn main big'), h('span', null, 'or drop files and folders anywhere on this page')),
-        h('p', { class: 'fine' }, 'Your books stay on this computer. Only the title, author, ISBN or ASIN is sent to look a book up. Your original files are never changed.'),
-        h('p', null, donate())),
+        h('p', { class: 'fine' }, 'Your books stay on this computer. Only the title, author, ISBN or ASIN is sent to look a book up. Your original files are never changed.')),
       h('div', { class: 'demo', 'aria-hidden': 'true' }, h('div', { class: 'pile' }, POOL.map(([t, s]) => h('div', { class: 'spine ' + s }, h('span', { class: 'spine-title' }, t)))), h('div', { class: 'pile' }, FIXED.map(([t, s]) => h('div', { class: 'spine done' }, h('span', { class: 'spine-title' }, t), h('span', { class: 'spine-sub' }, h('span', null, s)))))));
   }
 
