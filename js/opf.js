@@ -59,7 +59,7 @@
     if (m && !/^https?$/i.test(m[1])) { if (!scheme || scheme === m[1].toLowerCase()) scheme = m[1].toLowerCase(); value = m[2]; }
     if (U.isbn13(value) && (scheme === 'isbn' || !scheme)) return { kind: 'isbn', value: U.isbn13(value) };
     if ((/asin|amazon/.test(scheme) || !scheme) && U.asin(value) && value.trim().length === 10) return { kind: 'asin', value: U.asin(value) };
-    if (/^(goodreads|google|openlibrary|oclc|lccn|dnb|apple|hardcover|storygraph|librarything|doi|barnesnoble|kobo)$/.test(scheme)) return { kind: scheme, value };
+    if (/^(goodreads|google|openlibrary|oclc|lccn|dnb|apple|hardcover|storygraph|librarything|doi|barnesnoble|kobo|wikidata|mangabaka|anilist|mal|kitsu)$/.test(scheme)) return { kind: scheme, value };
     return { kind: 'other', value: raw };
   };
 

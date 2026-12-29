@@ -252,6 +252,10 @@
       if (!u.getAttribute('id')) u.setAttribute('id', O.newId(doc, 'uid'));
       root.setAttribute('unique-identifier', u.getAttribute('id'));
     }
+    const twice = new Set();
+    let same = 0; // the book's own unique ID is left out of this
+    for (const e of idents.filter((x) => x !== u && x.parentNode)) { const i = O.ident(e), k = i.kind + ' ' + O.attr(e, 'scheme').toLowerCase() + ' ' + i.value; if (twice.has(k)) { O.drop(doc, e); same++; } else twice.add(k); }
+    if (same) book.fixed('Removed ' + plural(same, 'duplicate ID'));
     book.uid = U.squash(u.textContent);
     if (v3) { // ePub 3 does not allow the old opf: attributes
       let old = 0;
