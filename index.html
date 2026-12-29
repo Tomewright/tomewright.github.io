@@ -8,18 +8,24 @@
 <title>Tomewright: repair ePubs and fill in their details</title>
 <meta name="description" content="Free, private ePub repair in your browser. Fixes damaged files and fills in title, author, series, cover and more from public book databases.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 <header class="top">
-  <h1>Tomewright</h1>
+  <div class="brand"><img src="icon.svg" alt="" width="36" height="36"><h1>Tomewright</h1></div>
   <p class="tally" id="tally" role="status"></p>
   <div class="top-actions" id="topActions"></div>
 </header>
 <main id="main"></main>
 <footer class="foot">
-  <p>Free, open source software under the <a href="https://github.com/Tomewright/tomewright.github.io/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a>. <a href="https://github.com/Tomewright/tomewright.github.io" target="_blank" rel="noopener noreferrer">Source code</a></p>
-  <a class="btn kofi" href="https://ko-fi.com/christianjameswatkins" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M17 9h1.5a2.75 2.75 0 0 1 0 5.5H17M10 15.2 7.4 12.7a1.6 1.6 0 0 1 2.6-1.6 1.6 1.6 0 0 1 2.6 1.6z"/></svg>Donate on Ko-fi</a>
+  <div class="wrap">
+    <a class="kofi" href="https://ko-fi.com/christianjameswatkins" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 7h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M17 9h1.5a2.75 2.75 0 0 1 0 5.5H17"/><path class="heart" d="M10 15.4 7.2 12.7a1.7 1.7 0 0 1 2.8-1.7 1.7 1.7 0 0 1 2.8 1.7z"/></svg>Buy me a coffee</a>
+    <nav aria-label="Footer">
+      <a href="https://github.com/Tomewright/tomewright.github.io" target="_blank" rel="noopener noreferrer">Source code</a>
+      <a href="https://github.com/Tomewright/tomewright.github.io/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a>
+    </nav>
+    <p id="copyright">&copy; Tomewright</p>
+  </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <input type="file" id="picker" accept=".epub,.zip,application/epub+zip" multiple hidden>
@@ -34,6 +40,6 @@
 <script src="js/repair.js?v=2"></script>
 <script src="js/sources.js?v=2"></script>
 <script src="js/clipper.js?v=2"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

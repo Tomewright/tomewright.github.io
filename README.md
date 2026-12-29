@@ -1,4 +1,10 @@
-# Tomewright <a href='https://ko-fi.com/christianjameswatkins' target='_blank'><img height='35' align='right' style='border:0px;height:46px;' src='https://storage.ko-fi.com/cdn/kofi1.png?v1' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
+# Tomewright
+
+[![Buy me a coffee at ko-fi.com](https://storage.ko-fi.com/cdn/kofi3.png?v=6)](https://ko-fi.com/christianjameswatkins)
+
+<a href="https://tomewright.github.io/"><img src="https://raw.githubusercontent.com/Tomewright/.github/main/profile/banner.png" alt="Tomewright: mend damaged ePubs, fill in what's missing" width="100%"></a>
+
+**[Open Tomewright](https://tomewright.github.io/)**
 
 Repairs damaged ePubs and fills in their details, entirely in the browser. No server, account or subscription.
 
@@ -10,7 +16,7 @@ Repairs damaged ePubs and fills in their details, entirely in the browser. No se
 4. Press **Mark as fixed and go to next** (Ctrl + Enter), or accept every strong match at once.
 5. Download the fixed books. Several arrive as one zip; Chrome and Edge can also save straight to a folder.
 
-Original files are never changed. The app is dark by default; Settings has a light option.
+Original files are never changed. The app is dark by default. Choose the light theme on the start page or in Settings.
 
 ## What it repairs
 
@@ -55,5 +61,7 @@ Do not put a Google key in the code: the repository is public. Enter it in Setti
 | `js/sources.js` | Book databases, matching and merging |
 | `js/clipper.js` | The Amazon and Goodreads bookmark |
 | `js/app.js` | The screen |
+| `css/app.css` | Colours and layout |
+| `fonts/` | The Inter font, so nothing is loaded from elsewhere |
 
-Includes [fflate](https://github.com/101arrowz/fflate) (MIT).
+Includes [fflate](https://github.com/101arrowz/fflate) (MIT) and the [Inter](https://github.com/rsms/inter) font (SIL Open Font License).

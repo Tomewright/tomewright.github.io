@@ -275,13 +275,14 @@
     const done = books.filter((b) => b.status === 'done'), left = books.filter(open).length, dead = books.filter((b) => b.status === 'dead').length;
     if (!busySaving) $('tally').textContent = books.length ? [done.length + ' of ' + books.length + ' fixed', dead ? dead + ' can’t be fixed' : ''].filter(Boolean).join(', ') : '';
     const ready = books.filter((b) => b.status === 'matched');
-    $('topActions').replaceChildren(...(books.length ? [
+    $('topActions').replaceChildren(...[...(books.length ? [
       btn('Add books', () => $('picker').click()),
       books.some((b) => b.status === 'todo') ? btn('Find all details', findAll) : null,
       ready.length > 1 ? btn('Accept all ' + ready.length + ' matched', () => { ready.forEach((b) => { b.status = 'done'; }); render(); toast(ready.length + ' books marked as fixed.'); }) : null,
       window.showDirectoryPicker && done.length > 1 ? btn('Save to a folder', () => download(done, true)) : null,
       btn(done.length ? 'Download ' + done.length + ' fixed' : 'Download fixed', () => download(done, false), 'btn main', { disabled: !done.length }),
-    ].filter(Boolean) : []), btn('Settings', settings, 'btn quiet'));
+    ].filter(Boolean) : []), books.length ? null : btn(prefs.theme === 'dark' ? 'Light theme' : 'Dark theme', () => { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; keepPrefs(); renderTop(); }), btn('Settings', settings)].filter(Boolean));
+    document.documentElement.style.setProperty('--top', document.querySelector('.top').offsetHeight + 'px');
   }
 
   function renderQueue() {
@@ -427,13 +428,27 @@
 
   const POOL = [['final_FINAL(2).epub', 'dead'], ['9780000000000-ebook.epub', 'todo'], ['Unknown - Unknown.epub', 'todo']];
   const FIXED = [['The Salt Road', 'The Lantern Coast 3'], ['A Winter of Small Fires', 'Ines Okafor'], ['Harbour Lights', 'The Lantern Coast 1']];
+  const STEPS = [['Add your ePubs', 'Choose files, or drop a whole folder. Each book is checked and repaired straight away.'],
+    ['Check the matches', 'Each book is matched to public book databases. Changes are marked, and you can undo any of them.'],
+    ['Download the fixed books', 'Save one book or the whole set. Calibre and Kavita can read the details.']];
+  const FIXES = [['Damaged downloads', 'Files that were cut short, or have a missing or broken index.'], ['Broken pages', 'Unclosed tags, bad characters and the wrong text encoding.'], ['Missing contents', 'A broken or missing contents list, reading order or cover marker.'],
+    ['Wrong or missing details', 'Title, author, series and number, publisher, date, tags, ISBN and more.'], ['Missing covers', 'Pick one from the matches, or add your own picture.'], ['Messy file names', 'Rename by title and author, or sort into series folders.']];
   function welcome() {
-    return h('div', { class: 'welcome' },
-      h('div', { class: 'pitch' }, h('h2', null, 'Repair damaged ePubs and fill in what’s missing'),
-        h('p', null, 'Add one book or a few hundred. Each is checked and repaired, then matched against public book databases for its title, author, series, number, cover and the rest. You approve the matches and download the fixed files.'),
-        h('div', { class: 'pitch-act' }, btn('Choose ePubs', () => $('picker').click(), 'btn main big'), h('span', null, 'or drop files and folders anywhere on this page')),
-        h('p', { class: 'fine' }, 'Your books stay on this computer. Only the title, author, ISBN or ASIN is sent to look a book up. Your original files are never changed.')),
-      h('div', { class: 'demo', 'aria-hidden': 'true' }, h('div', { class: 'pile' }, POOL.map(([t, s]) => h('div', { class: 'spine ' + s }, h('span', { class: 'spine-title' }, t)))), h('div', { class: 'pile' }, FIXED.map(([t, s]) => h('div', { class: 'spine done' }, h('span', { class: 'spine-title' }, t), h('span', { class: 'spine-sub' }, h('span', null, s)))))));
+    const out = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text);
+    return h('div', null,
+      h('div', { class: 'hero' }, h('div', { class: 'wrap welcome' },
+        h('div', { class: 'pitch' }, h('h2', null, 'Repair ePubs and fill in what’s missing'),
+          h('p', null, 'Fix damaged books, then find their title, author, series, cover and other details. Add one book or a few hundred.'),
+          h('div', { class: 'pitch-act' }, btn('Choose ePubs', () => $('picker').click(), 'btn main big'), h('span', null, 'or drop files and folders anywhere on this page')),
+          h('p', { class: 'fine' }, 'Free, with no account. Your books stay on this computer.')),
+        h('div', { class: 'demo', 'aria-hidden': 'true' }, h('div', { class: 'pile' }, POOL.map(([t, s]) => h('div', { class: 'spine ' + s }, h('span', { class: 'spine-title' }, t)))), h('div', { class: 'pile' }, FIXED.map(([t, s]) => h('div', { class: 'spine done' }, h('span', { class: 'spine-title' }, t), h('span', { class: 'spine-sub' }, h('span', null, s)))))))),
+      h('div', { class: 'wrap about' },
+        h('section', null, h('h2', null, 'How it works'), h('ol', { class: 'steps' }, STEPS.map(([t, d]) => h('li', null, h('h3', null, t), h('p', null, d))))),
+        h('section', null, h('h2', null, 'What it fixes'), h('dl', { class: 'endings' }, FIXES.map(([t, d]) => h('div', null, h('dt', null, t), h('dd', null, d))))),
+        h('section', { class: 'info' }, h('h2', null, 'Your books stay private'), h('div', null,
+          h('p', null, h('strong', null, 'Everything runs in your browser.'), ' Only the title, author, ISBN or ASIN is sent to look a book up, and your original files are never changed.'),
+          h('p', null, 'Details come from ', out('https://openlibrary.org/', 'Open Library'), ', ', out('https://www.apple.com/apple-books/', 'Apple Books'), ' and the ', out('https://www.dnb.de/EN/', 'German National Library'), '. You can also add Google Books with your own free key, or send details from an Amazon or Goodreads page.'),
+          h('p', null, 'Tomewright can’t bring back text that is no longer in a file, and it doesn’t remove DRM. It tells you when either is the problem.')))));
   }
 
   /* ---------- settings ---------- */
@@ -478,12 +493,13 @@
       relay = true;
       const c = new BroadcastChannel('tomewright');
       const t = setTimeout(() => { relay = false; c.close(); pendingClip = raw; const k = R.readClip(raw); toast(k ? 'Received “' + k.title + '”. Now add the ePub it belongs to.' : 'Nothing readable arrived.'); }, 900);
-      c.onmessage = (e) => { if (e.data && e.data.ack === id) { clearTimeout(t); main.replaceChildren(h('div', { class: 'welcome' }, h('div', { class: 'pitch' }, h('h2', null, 'Sent'), h('p', null, 'The details are in your other Tomewright tab. You can close this one.')))); window.close(); } };
+      c.onmessage = (e) => { if (e.data && e.data.ack === id) { clearTimeout(t); main.replaceChildren(h('div', { class: 'hero' }, h('div', { class: 'wrap welcome' }, h('div', { class: 'pitch' }, h('h2', null, 'Sent'), h('p', null, 'The details are in your other Tomewright tab. You can close this one.'))))); window.close(); } };
       c.postMessage({ clip: raw, id });
     } else pendingClip = raw;
   }
 
   /* ---------- wiring ---------- */
+  addEventListener('resize', () => document.documentElement.style.setProperty('--top', document.querySelector('.top').offsetHeight + 'px'));
   $('picker').addEventListener('change', (e) => { add(e.target.files); e.target.value = ''; });
   $('coverPicker').addEventListener('change', async (e) => { const f = e.target.files[0], b = current; e.target.value = ''; if (!f || !b) return; const data = new Uint8Array(await f.arrayBuffer()); if (!P.sniff(data)) { toast('That picture type isn’t supported. Use JPG, PNG, WebP or GIF.'); return; } useCover(b, { data, w: 0, h: 0, url: '' }); b.saved = false; renderDetail(); });
   async function dropped(dt) {
@@ -500,5 +516,6 @@
   addEventListener('beforeunload', (e) => { if (books.some((b) => b.status === 'done' && !b.saved)) e.preventDefault(); });
   R.app = { books, buildOne, add };
   setInterval(() => { if (pendingClip && current && open(current)) { const r = pendingClip; pendingClip = null; takeClip(r); } }, 500);
+  $('copyright').textContent = '\u00a9 Tomewright ' + new Date().getFullYear();
   render();
 })();
