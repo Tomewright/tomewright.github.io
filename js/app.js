@@ -260,6 +260,9 @@
   }
 
   /* ---------- drawing ---------- */
+  // Plain text, so nothing is loaded from Ko-fi unless someone follows the link.
+  const donate = () => h('a', { class: 'donate', href: 'https://ko-fi.com/christianjameswatkins', target: '_blank', rel: 'noopener noreferrer' }, 'Support Tomewright on Ko-fi');
+
   function render() {
     document.body.classList.toggle('empty', !books.length);
     if (!books.length) { main.replaceChildren(welcome()); renderTop(); return; }
@@ -429,7 +432,8 @@
       h('div', { class: 'pitch' }, h('h2', null, 'Repair damaged ePubs and fill in what’s missing'),
         h('p', null, 'Add one book or a few hundred. Each is checked and repaired, then matched against public book databases for its title, author, series, number, cover and the rest. You approve the matches and download the fixed files.'),
         h('div', { class: 'pitch-act' }, btn('Choose ePubs', () => $('picker').click(), 'btn main big'), h('span', null, 'or drop files and folders anywhere on this page')),
-        h('p', { class: 'fine' }, 'Your books stay on this computer. Only the title, author, ISBN or ASIN is sent to look a book up. Your original files are never changed.')),
+        h('p', { class: 'fine' }, 'Your books stay on this computer. Only the title, author, ISBN or ASIN is sent to look a book up. Your original files are never changed.'),
+        h('p', null, donate())),
       h('div', { class: 'demo', 'aria-hidden': 'true' }, h('div', { class: 'pile' }, POOL.map(([t, s]) => h('div', { class: 'spine ' + s }, h('span', { class: 'spine-title' }, t)))), h('div', { class: 'pile' }, FIXED.map(([t, s]) => h('div', { class: 'spine done' }, h('span', { class: 'spine-title' }, t), h('span', { class: 'spine-sub' }, h('span', null, s)))))));
   }
 
@@ -446,7 +450,7 @@
       row('Google Books key (optional)', h('input', { value: prefs.googleKey, autocomplete: 'off', spellcheck: 'false', onchange: (e) => { prefs.googleKey = e.target.value.trim(); keepPrefs(); } }), h('span', null, 'Google no longer answers without one. It is free: turn on the Books API in ', h('a', { href: 'https://console.cloud.google.com/apis/library/books.googleapis.com', target: '_blank', rel: 'noopener noreferrer' }, 'Google Cloud'), ', then create an API key limited to that API. It is stored only in this browser.')),
       h('fieldset', null, h('legend', null, 'Search these'), S.all.map((s) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !prefs.off[s.id], onchange: (e) => { if (e.target.checked) delete prefs.off[s.id]; else prefs.off[s.id] = 1; keepPrefs(); } }), s.name))),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: prefs.auto, onchange: (e) => { prefs.auto = e.target.checked; keepPrefs(); } }), 'Search for every book as soon as it is added'),
-      h('p', null, h('button', { class: 'btn main' }, 'Close'))));
+      h('div', { class: 'dialog-foot' }, h('button', { class: 'btn main' }, 'Close'), donate())));
     d.onclose = () => { if (books.length) render(); match(); };
     d.showModal();
   }

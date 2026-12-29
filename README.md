@@ -1,4 +1,4 @@
-# Tomewright
+# Tomewright <a href='https://ko-fi.com/christianjameswatkins' target='_blank'><img height='35' align='right' style='border:0px;height:46px;' src='https://storage.ko-fi.com/cdn/kofi1.png?v1' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
 Repairs damaged ePubs and fills in their details, entirely in the browser. No server, account or subscription.
 

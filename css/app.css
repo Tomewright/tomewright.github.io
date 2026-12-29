@@ -135,6 +135,9 @@ body.empty #main { display: block; height: auto; }
 .demo .pile:first-child .spine:nth-child(1) { margin-left: 7%; transform: rotate(-2.2deg); }
 .demo .pile:first-child .spine:nth-child(2) { margin-left: -3%; transform: rotate(1.4deg); }
 .demo .pile:first-child .spine:nth-child(3) { margin-left: 4%; transform: rotate(-.8deg); }
+.donate { color: var(--soft); font-size: .88rem; text-decoration: none; }
+.donate:hover, .donate:focus-visible { color: var(--cloth); text-decoration: underline; }
+.dialog-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 body.dropping { outline: 6px solid var(--tape); outline-offset: -6px; }
 
 .toast { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); max-width: min(92vw, 560px); background: var(--ink); color: var(--paper); padding: 11px 18px; border-radius: 3px; z-index: 20; }
